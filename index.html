@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Teddy Riner est-il encore candidat ?</title>
-<meta name="description" content="Réponse en direct : Teddy Riner est-il toujours candidat à l'élection présidentielle de 2027 ?">
+<title>Teddy Riner est-il président de la République ?</title>
+<meta name="description" content="Teddy Riner est-il président de la République ? Réponse en direct : en campagne, élu ou candidature retirée.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,800&display=swap" rel="stylesheet">
@@ -14,9 +14,9 @@
     --ink: #151a22;
     --muted: #5b6573;
     --line: #d5dae2;
-    --oui: #1c7a4b;
-    --non: #b3261e;
-    --peut: #96620a;
+    --campagne: #96620a;
+    --elu: #1c7a4b;
+    --retire: #b3261e;
     --accent: var(--muted);
     color-scheme: light;
   }
@@ -26,9 +26,9 @@
       --ink: #eef1f5;
       --muted: #9aa4b2;
       --line: #2b323d;
-      --oui: #4fcf8a;
-      --non: #ff7a70;
-      --peut: #e9b04a;
+      --campagne: #e9b04a;
+      --elu: #4fcf8a;
+      --retire: #ff7a70;
       color-scheme: dark;
     }
   }
@@ -44,30 +44,42 @@
     justify-content: center;
     padding: 0 1.25rem;
   }
-  main {
+  main { width: 100%; max-width: 38rem; margin: auto 0; padding: 3rem 0; }
+  .photo {
+    display: block;
     width: 100%;
-    max-width: 38rem;
-    margin: auto 0;
-    padding: 3rem 0;
+    max-height: 22rem;
+    object-fit: cover;
+    object-position: top;
+    border-radius: 12px;
+    margin: 0 0 1.5rem;
+    background: var(--line);
   }
-  h1 {
-    font-size: 1.125rem;
-    font-weight: 400;
-    color: var(--muted);
-    margin: 0 0 .5rem;
-  }
+  h1 { font-size: 1.125rem; font-weight: 400; color: var(--muted); margin: 0 0 .5rem; }
   .answer {
-    font-size: clamp(5rem, 28vw, 11rem);
+    font-size: clamp(5rem, 26vw, 10rem);
     font-weight: 800;
     line-height: .95;
     letter-spacing: -.04em;
-    margin: 0 0 1.5rem;
+    margin: 0 0 1rem;
     color: var(--accent);
   }
+  .state {
+    display: inline-block;
+    font-weight: 800;
+    font-size: 1rem;
+    color: var(--accent);
+    border: 2px solid var(--accent);
+    border-radius: 999px;
+    padding: .15rem .85rem;
+    margin: 0 0 1.25rem;
+  }
+  .joke { font-size: 1.375rem; font-weight: 400; line-height: 1.35; max-width: 32rem; margin: 0 0 1.75rem; }
   .detail {
-    font-size: 1.0625rem;
+    font-size: .95rem;
+    color: var(--muted);
     max-width: 34rem;
-    margin: 0 0 1.5rem;
+    margin: 0 0 1.25rem;
     padding-left: 1rem;
     border-left: 3px solid var(--accent);
   }
@@ -80,42 +92,86 @@
 </head>
 <body>
 <main>
-  <h1>Teddy Riner est-il encore candidat à la présidentielle 2027&nbsp;?</h1>
+  <img class="photo" src="https://images.ctfassets.net/iatfclnjf6rx/6evH7nGZxzVwOOy0kIz83t/0d0c4a58f67dd6f471f4ba57ecb5bbfc/M0462136.jpg?w=1080&q=85&fm=avif&fit=fill&f=top_left" alt="Teddy Riner" referrerpolicy="no-referrer" onerror="this.hidden=true">
+  <h1>Teddy Riner est-il président de la République&nbsp;?</h1>
   <p class="answer" id="answer" aria-live="polite">…</p>
+  <p class="state" id="state" hidden></p>
+  <p class="joke" id="joke" hidden></p>
   <p class="detail" id="detail" hidden></p>
   <p class="meta" id="source" hidden></p>
   <p class="meta" id="verified" hidden></p>
   <footer>
-    Données : <a href="https://2027etmoi.fr/" rel="noopener">2027 et moi</a>.
+    Données : <a href="https://2027etmoi.fr/" rel="noopener">2027 et moi</a>. Site humoristique, aucune affiliation.
     <span id="updated"></span>
   </footer>
 </main>
-
+ 
 <script>
 (function () {
   var API = "data.json";
   var CANDIDATE_ID = "riner";
-
-  var STATUS = {
-    declare:   { text: "Oui", color: "var(--oui)" },
-    renonce:   { text: "Non", color: "var(--non)" },
-    pressenti: { text: "Pas encore", color: "var(--peut)" }
+ 
+  // Pour forcer un état à la main (ex. après l'élection) : "campagne", "elu" ou "retire".
+  // Laisser à null pour suivre automatiquement les données.
+  var FORCE_STATE = null;
+ 
+  var STATES = {
+    campagne: {
+      answer: "Pas encore",
+      label: "En campagne",
+      color: "var(--campagne)",
+      jokes: ["« Le monde il est dangereux »"]
+    },
+    elu: {
+      answer: "Oui",
+      label: "Élu",
+      color: "var(--elu)",
+      jokes: []
+    },
+    retire: {
+      answer: "Non",
+      label: "Candidature retirée",
+      color: "var(--retire)",
+      jokes: ["« Le monde il est méchant »"]
+    }
   };
-
+ 
   var $ = function (id) { return document.getElementById(id); };
-
+ 
   function fmtDate(iso) {
     var d = new Date(iso + "T12:00:00");
     if (isNaN(d)) return iso;
     return d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
   }
-
+ 
+  function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+ 
+  function stateFromStatut(statut) {
+    if (statut === "elu" || statut === "élu") return "elu";
+    if (statut === "renonce") return "retire";
+    return "campagne"; // declare, pressenti, ou valeur inconnue
+  }
+ 
+  function render(key) {
+    var s = STATES[key];
+    document.documentElement.style.setProperty("--accent", s.color);
+    $("answer").textContent = s.answer;
+    $("state").hidden = false;
+    $("state").textContent = s.label;
+    if (s.jokes.length) {
+      $("joke").hidden = false;
+      $("joke").textContent = pick(s.jokes);
+    } else {
+      $("joke").hidden = true;
+    }
+  }
+ 
   function showError() {
     $("answer").textContent = "?";
     $("detail").hidden = false;
     $("detail").textContent = "Impossible de récupérer les données pour le moment. Réessayez plus tard.";
   }
-
+ 
   fetch(API, { cache: "no-cache" })
     .then(function (r) {
       if (!r.ok) throw new Error("HTTP " + r.status);
@@ -123,21 +179,25 @@
     })
     .then(function (data) {
       var c = (data.candidats || []).find(function (x) { return x.id === CANDIDATE_ID; });
+ 
+      if (data.mise_a_jour) {
+        $("updated").textContent = " Base mise à jour le " + fmtDate(data.mise_a_jour) + ".";
+      }
+ 
       if (!c) {
-        $("answer").textContent = "Non";
-        $("answer").style.setProperty("--accent", "var(--non)");
+        render(FORCE_STATE || "retire");
         $("detail").hidden = false;
         $("detail").textContent = "Teddy Riner ne figure plus dans la liste des candidats.";
         return;
       }
-
-      var s = STATUS[c.statut] || { text: "?", color: "var(--muted)" };
-      document.documentElement.style.setProperty("--accent", s.color);
-      $("answer").textContent = s.text;
-
-      $("detail").hidden = false;
-      $("detail").textContent = c.statut_detail || "";
-
+ 
+      render(FORCE_STATE || stateFromStatut(c.statut));
+ 
+      if (c.statut_detail) {
+        $("detail").hidden = false;
+        $("detail").textContent = c.statut_detail;
+      }
+ 
       if (c.source && c.source.url) {
         var a = document.createElement("a");
         a.href = c.source.url;
@@ -147,14 +207,10 @@
         $("source").append("Source : ", a);
         if (c.source.date) $("source").append(" (" + fmtDate(c.source.date) + ")");
       }
-
+ 
       if (c.verifie_le) {
         $("verified").hidden = false;
         $("verified").textContent = "Statut vérifié le " + fmtDate(c.verifie_le) + ".";
-      }
-
-      if (data.mise_a_jour) {
-        $("updated").textContent = "Base mise à jour le " + fmtDate(data.mise_a_jour) + ".";
       }
     })
     .catch(showError);
@@ -162,3 +218,4 @@
 </script>
 </body>
 </html>
+ 
